@@ -4,40 +4,22 @@
 @caller = 03123456
 @externalId = REPLACE_WITH_UNIQUE_CALL_ID
 
-### Incoming
-# @name incoming
-POST {{baseUrl}}/api/v1/CallConnector/event
-Content-Type: application/json
-X-Call-Connector-Key: {{key}}
-
-{"event":"incoming","source":"simulator","externalCallId":"{{externalId}}","callerNumber":"{{caller}}","simulated":true}
-
-### Ringing
-POST {{baseUrl}}/api/v1/CallConnector/event
-Content-Type: application/json
-X-Call-Connector-Key: {{key}}
-
-{"event":"ringing","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
-
 ### Answered
+# @name answered
 POST {{baseUrl}}/api/v1/CallConnector/event
 Content-Type: application/json
 X-Call-Connector-Key: {{key}}
 
-{"event":"answered","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
+{"event":"answered","source":"simulator","externalCallId":"{{externalId}}","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
 
 ### Ended
 POST {{baseUrl}}/api/v1/CallConnector/event
 Content-Type: application/json
 X-Call-Connector-Key: {{key}}
 
-{"event":"ended","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","simulated":true}
+{"event":"ended","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{answered.response.body.callId}}","simulated":true}
 
-### Lookup
-GET {{baseUrl}}/api/v1/CallConnector/lookup?number={{caller}}
-X-Call-Connector-Key: {{key}}
-
-### Finesse-style answer: choose a different unique external ID
+### Body-key authentication test: choose a different unique external ID
 POST {{baseUrl}}/api/v1/CallConnector/event
 Content-Type: application/json
 
@@ -48,4 +30,4 @@ POST {{baseUrl}}/api/v1/CallConnector/event
 Content-Type: application/json
 X-Call-Connector-Key: invalid
 
-{"event":"incoming","source":"simulator","externalCallId":"{{externalId}}-invalid","simulated":true}
+{"event":"answered","source":"simulator","externalCallId":"{{externalId}}-invalid","agentLoginId":"{{agent}}","simulated":true}

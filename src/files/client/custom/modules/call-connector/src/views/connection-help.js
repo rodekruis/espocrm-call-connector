@@ -36,7 +36,7 @@ X-Call-Connector-Key: &lt;CallConnectorAccessKey&gt;</pre>
         return {
             endpoint: this.getConfig().get('siteUrl').replace(/\/+$/, '') + '/api/v1/CallConnector/event',
             jsonTemplate: JSON.stringify({
-                event: '<incoming|ringing|answered|ended>',
+                event: '<answered|ended>',
                 externalCallId: '<unique-call-id>',
                 espoCallId: '<existing-espo-call-id>',
                 callerNumber: '<caller-number-or-anonymous>',

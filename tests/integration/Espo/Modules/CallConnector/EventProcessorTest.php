@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\integration\Espo\Modules\CallConnector;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Espo\Core\Application;
 use Espo\Core\InjectableFactory;
 use Espo\Core\Utils\Metadata;
@@ -12,6 +13,7 @@ use Espo\Modules\CallConnector\Tools\Config\Setup;
 use Espo\Modules\CallConnector\Tools\Config\SettingsProvider;
 use Espo\Modules\CallConnector\Tools\Event\EventPayload;
 use Espo\Modules\CallConnector\Tools\Event\EventProcessor;
+use Espo\Modules\CallConnector\Tools\Event\InvalidCallId;
 use Espo\Modules\CallConnector\Tools\Popup\PopupManager;
 use Espo\Modules\CallConnector\Tools\Popup\PopupPublisher;
 use Espo\Modules\CallConnector\Tools\Target\CallTargetWriter;
@@ -64,29 +66,31 @@ final class EventProcessorTest extends TestCase
         $this->entityManager->getTransactionManager()->rollback();
     }
 
-    public function testIncomingAnswerRetryAndEndShareOneCall(): void
+    public function testAnswerRetryAndEndShareOneCall(): void
     {
-        $incoming = $this->event('incoming', ['callerNumber' => 'anonymous', 'accessKey' => 'private-key']);
-        $answer = $this->event('answered', ['agentLoginId' => $this->agent]);
-        $end = $this->event('ended');
-        $first = $this->processor->process($incoming, $this->now);
+        $answer = $this->event('answered', ['agentLoginId' => $this->agent, 'callerNumber' => 'anonymous', 'accessKey' => 'private-key']);
+        $endTime = $this->now->modify('+5 minutes');
+        $end = $this->event('ended', ['occurredAt' => $endTime->format(DATE_ATOM)]);
+        $first = $this->processor->process($answer, $this->now);
         $created = $this->entityManager->getEntityById('Call', $first->callId);
         self::assertNotNull($created);
         self::assertSame('Planned', $created->get('status'));
-        self::assertFalse($this->entityManager->getRelation($created, 'users')->isRelatedById($this->userId));
-        $answered = $this->processor->process($answer, $this->now);
+        self::assertTrue($this->entityManager->getRelation($created, 'users')->isRelatedById($this->userId));
         $retry = $this->processor->process($answer, $this->now);
-        $closed = $this->processor->process($end, $this->now);
+        $closed = $this->processor->process($end, $endTime);
+        $endRetry = $this->processor->process($end, $endTime);
 
-        self::assertSame($first->callId, $answered->callId);
         self::assertSame($first->callId, $closed->callId);
-        self::assertSame([], $answered->warnings);
+        self::assertSame([], $first->warnings);
         self::assertSame([], $closed->warnings);
         self::assertTrue($retry->duplicate);
-        self::assertSame($answered->eventId, $retry->eventId);
+        self::assertTrue($endRetry->duplicate);
+        self::assertSame($closed->eventId, $endRetry->eventId);
+        self::assertSame($first->eventId, $retry->eventId);
         $call = $this->entityManager->getEntityById('Call', $first->callId);
         self::assertNotNull($call);
         self::assertSame('Held', $call->get('status'));
+        self::assertSame($endTime->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $call->get('dateEnd'));
         self::assertSame($this->userId, $call->get('assignedUserId'));
         self::assertNotNull($call->get('callConnectorAnsweredAt'));
         self::assertSame('Accepted', $this->entityManager->getRelation($call, 'users')->getColumnById($this->userId, 'status'));
@@ -134,22 +138,48 @@ final class EventProcessorTest extends TestCase
         self::assertFalse($this->entityManager->getRelation($call, 'users')->isRelatedById($this->userId));
     }
 
-    public function testEndOnlyCreatesMissedCallAndDifferentExplicitIdsDoNotCollide(): void
+    public function testUnmatchedEndDoesNotCreateOrCloseCallByPhoneNumber(): void
     {
-        $first = $this->processor->process($this->event('ended'), $this->now);
-        $call = $this->entityManager->getEntityById('Call', $first->callId);
-        self::assertNotNull($call);
-        self::assertSame('Not Held', $call->get('status'));
-        self::assertTrue($call->get('callConnectorMissed'));
-
-        $late = EventPayload::fromArray([
-            'event' => 'incoming',
-            'externalCallId' => 'another-' . $this->externalId,
-            'espoCallId' => $first->callId,
+        $first = $this->processor->process(
+            $this->event('answered', ['agentLoginId' => $this->agent, 'callerNumber' => '03123456']),
+            $this->now,
+        );
+        $callCount = $this->entityManager->getRDBRepository('Call')->count();
+        $unmatchedId = 'another-' . $this->externalId;
+        $end = EventPayload::fromArray([
+            'event' => 'ended',
+            'externalCallId' => $unmatchedId,
+            'callerNumber' => '03123456',
         ]);
-        $result = $this->processor->process($late, $this->now);
-        self::assertSame($first->callId, $result->callId);
-        self::assertContains('call_already_ended', $result->warnings);
+        try {
+            $this->processor->process($end, $this->now);
+            self::fail('An unmatched end must be rejected.');
+        } catch (InvalidCallId $exception) {
+            self::assertSame('No Call found for ended event.', $exception->getMessage());
+        }
+
+        self::assertSame('Planned', $this->entityManager->getEntityById('Call', $first->callId)?->get('status'));
+        self::assertSame($callCount, $this->entityManager->getRDBRepository('Call')->count());
+        self::assertSame(0, $this->entityManager->getRDBRepository('CallConnectorEvent')->where(['externalCallId' => $unmatchedId])->count());
+    }
+
+    public function testExplicitCallIdTakesPriorityOverDuplicateExternalId(): void
+    {
+        $first = $this->processor->process($this->event('answered', ['agentLoginId' => $this->agent]), $this->now);
+        $second = $this->processor->process($this->event('answered', [
+            'externalCallId' => 'second-' . $this->externalId,
+            'agentLoginId' => $this->agent,
+        ]), $this->now);
+        $this->processor->process($this->event('ended'), $this->now);
+        $result = $this->processor->process($this->event('ended', ['espoCallId' => $second->callId]), $this->now);
+        $retry = $this->processor->process($this->event('ended', ['espoCallId' => $second->callId]), $this->now);
+
+        self::assertNotSame($first->callId, $second->callId);
+        self::assertFalse($result->duplicate);
+        self::assertSame($second->callId, $result->callId);
+        self::assertTrue($retry->duplicate);
+        self::assertSame($result->eventId, $retry->eventId);
+        self::assertSame('Held', $this->entityManager->getEntityById('Call', $second->callId)?->get('status'));
     }
 
     /** @param array<string, mixed> $extra */

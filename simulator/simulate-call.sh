@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 {answered|missed|rona|finesse-only|withheld|duplicate|unknown-agent|burst} [--caller NUMBER] [--agent LOGIN] [--agent2 LOGIN] [--delay SECONDS] [--count N]" >&2
+    echo "Usage: $0 {answered|transfer|body-key|withheld|duplicate|unknown-agent|burst} [--caller NUMBER] [--agent LOGIN] [--agent2 LOGIN] [--delay SECONDS] [--count N]" >&2
     exit 2
 }
 
@@ -28,7 +28,7 @@ while [[ $# -gt 0 ]]; do
     shift 2
 done
 
-case "$scenario" in answered|missed|rona|finesse-only|withheld|duplicate|unknown-agent|burst) ;; *) usage ;; esac
+case "$scenario" in answered|transfer|body-key|withheld|duplicate|unknown-agent|burst) ;; *) usage ;; esac
 [[ $delay =~ ^[0-9]+([.][0-9]+)?$ && $count =~ ^[1-9][0-9]*$ && ${#count} -le 3 && $count -le 100 ]] || usage
 : "${ESPO_URL:?Set ESPO_URL to the test EspoCRM base URL.}"
 : "${CC_KEY:?Set CC_KEY to the test access key.}"
@@ -71,21 +71,18 @@ run_call() {
     local call_id='' event duplicate=false
     mkdir "$directory"
     case "$kind" in
-        answered|burst) events=(incoming ringing answered ended) ;;
-        missed) events=(incoming ended) ;;
-        rona) events=(incoming ringing ringing2 answered2 ended) ;;
-        finesse-only) events=(answered ended) ;;
-        withheld) number=''; events=(incoming answered ended) ;;
+        answered|burst|body-key) events=(answered ended) ;;
+        transfer) events=(answered answered2 ended) ;;
+        withheld) number=''; events=(answered ended) ;;
         duplicate) events=(answered answered ended) ;;
-        unknown-agent) first_agent='synthetic-unknown-agent'; events=(incoming answered ended) ;;
+        unknown-agent) first_agent='synthetic-unknown-agent'; events=(answered ended) ;;
     esac
     for event in "${events[@]}"; do
         local event_type=$event login=''
-        [[ $event == ringing2 ]] && event_type=ringing
         [[ $event == answered2 ]] && event_type=answered
-        case "$event" in ringing|answered) login=$first_agent ;; ringing2|answered2) login=$second_agent ;; esac
+        case "$event" in answered) login=$first_agent ;; answered2) login=$second_agent ;; esac
         local body_key=false
-        [[ $kind == finesse-only && $event == answered ]] && body_key=true
+        [[ $kind == body-key && $event == answered ]] && body_key=true
         send_event "$directory" "$event_type" "$external_id" "$call_id" "$number" "$login" "$body_key"
         local next_id
         next_id=$(jq -r '.callId' "$directory/response")

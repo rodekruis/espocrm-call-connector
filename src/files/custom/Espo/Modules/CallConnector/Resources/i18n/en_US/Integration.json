@@ -11,12 +11,12 @@
         "correlationWindowMinutes": "Correlation window (minutes)",
         "callNameTemplate": "Call name template",
         "assignTeamIds": "Team IDs",
-        "staleRingingMinutes": "Stale ringing timeout (minutes)",
+        "staleRingingMinutes": "Legacy unanswered timeout (minutes)",
         "staleAnsweredHours": "Stale answered timeout (hours)",
         "eventRetentionDays": "Event retention (days)"
     },
     "tooltips": {
-        "callConnectorEnabled": "Allows the connector to receive call events and lookup requests. Disabling it stops these requests, but does not stop its scheduled maintenance jobs or delete existing data.",
+        "callConnectorEnabled": "Allows the connector to receive call events. Disabling it stops these requests, but does not stop its scheduled maintenance jobs or delete existing data.",
         "callConnectorAllowedIpAddresses": "Limits machine requests to these source IP addresses or CIDR ranges. Enter one per line. An empty list allows all IP addresses. The direct connection address is checked, so a proxy's address may be used.",
         "callConnectorCountryCallingCode": "Country code added to local phone numbers when matching callers. Enter digits without a plus sign, for example `961` for Lebanon.",
         "callConnectorTrunkPrefix": "Leading digits removed from local phone numbers before adding the country code. For example, `0` removes the initial zero. Leave empty if there is no trunk prefix.",
@@ -24,10 +24,10 @@
         "callConnectorStripPrefixesRegex": "Optional regular expressions that remove unwanted parts of a number before it is normalized. Enter one pattern per line, without delimiters. For example, `^9` removes a leading 9. Use only patterns approved for your phone system.",
         "callConnectorMatchEntityTypes": "Record types searched for a caller's phone number. Contact is selected by default. Selecting Lead allows matching existing Leads; the popup does not create Leads.",
         "callConnectorMatchUserName": "Also match the telephony agent login to an active EspoCRM username if no explicit agent-login mapping is found. The extension mapping can still be used when this is off.",
-        "callConnectorCorrelationWindowMinutes": "When events cannot be linked by their call identifiers, look for a recent in-progress Call with the same normalized caller number within this many minutes. A longer window increases the chance of linking separate calls.",
+        "callConnectorCorrelationWindowMinutes": "For answered events only, when call identifiers do not match, look for a recent in-progress Call with the same normalized caller number within this many minutes. A longer window increases the chance of linking separate calls. Ended events require a matching identifier.",
         "callConnectorCallNameTemplate": "Name given to new Calls. Use `{number}` to insert the normalized display number, or `Withheld` when the number is unavailable. For example, `1760 - {number}`.",
         "callConnectorAssignTeamIds": "EspoCRM Team record IDs to add to newly created Calls. Enter each ID separately. This can affect who can access a Call, depending on their roles. Existing Calls are not changed.",
-        "callConnectorStaleRingingMinutes": "After this many minutes, the scheduled maintenance job marks a connector-managed unanswered Call as missed if it is still in progress. The job runs every five minutes.",
+        "callConnectorStaleRingingMinutes": "For unanswered Calls from older connector versions, the maintenance job marks them as missed after this many minutes. New events do not create unanswered Calls. The job runs every five minutes.",
         "callConnectorStaleAnsweredHours": "After this many hours, the scheduled maintenance job closes a connector-managed answered Call that is still in progress and adds a note. The job runs every five minutes.",
         "callConnectorEventRetentionDays": "After this many days, the daily cleanup job permanently deletes connector event log records, including deleted records. Call records are kept."
     },

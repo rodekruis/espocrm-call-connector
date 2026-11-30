@@ -45,8 +45,7 @@ production-ready. Obtain the extension ZIP or follow the
 4. On each active operator's **User** form, set the Call Connector agent login
    ID, or enable username matching if the phone system sends the EspoCRM
    username. Give the operator permission to read the relevant Calls and
-   Contacts. Ringing Calls are unassigned, so own-only Call access is
-   insufficient for ringing popups.
+   Contacts.
 5. Save the settings, enable the connector and save again. It is disabled by
    default; the endpoint returns `503` until enabled.
 6. If EspoCRM uses WebSocket, restart its WebSocket service **after installing
@@ -125,7 +124,7 @@ the deployment; coordinate with its operator.
 See the [EspoCRM WebSocket documentation](https://docs.espocrm.com/administration/websocket/)
 for setup, secure connections and troubleshooting.
 
-### Call center endpoints and test payloads
+### Call center endpoint and test payloads
 
 Replace `<espo-base-url>` with the configured, call-center-reachable Site URL,
 including any EspoCRM path. Use HTTPS outside local testing; `localhost` is
@@ -135,25 +134,19 @@ endpoint and field reference.
 | Method | URL | Purpose |
 | --- | --- | --- |
 | POST | `<espo-base-url>/api/v1/CallConnector/event` | Receive call events. |
-| GET | `<espo-base-url>/api/v1/CallConnector/lookup?number=%2B96171123456` | Look up a synthetic caller; URL-encode the number. |
 
 For example, the local Docker base URL is `http://localhost:8082`. Send
-`Content-Type: application/json` for event requests and authenticate both
-endpoints with the `X-Call-Connector-Key` header containing the App Secret.
+`Content-Type: application/json` for event requests and authenticate with the
+`X-Call-Connector-Key` header containing the App Secret.
 This is not an EspoCRM password or API key. If a phone system cannot send
 custom headers, an event may instead include the secret as `accessKey` in the
-JSON body; prefer the header and never include it in shared examples. Lookup
-requires the header.
+JSON body; prefer the header and never include it in shared examples. A key
+embedded in a browser/desktop workflow may be visible to operators and is not
+a production-ready secret-storage solution without a security review.
 
 To simulate a call, POST these JSON bodies to the event endpoint in order.
 Replace `operator1` with an active mapped operator, use a new unique
 `externalCallId` per test call, and keep it unchanged across that call's events.
-
-**Incoming:** creates an in-progress Call, but does not show a popup by itself.
-
-```json
-{"event":"incoming","externalCallId":"test-call-001","callerNumber":"+96171123456","source":"simulator","simulated":true}
-```
 
 **Answered:** simulates an operator answering in the phone terminal and triggers
 the default popup for that operator.
@@ -170,12 +163,12 @@ the default popup for that operator.
 
 ### Call center API reference
 
-These are machine endpoints, distinct from the authenticated popup endpoints
-used by the EspoCRM UI. Both require the connector to be enabled and the direct
+This machine endpoint is distinct from the authenticated popup endpoints used
+by the EspoCRM UI. It requires the connector to be enabled and the direct
 source IP to pass the configured allow-list. Authenticate with the
 `X-Call-Connector-Key` header as described above; do not send an EspoCRM
-password. For event requests only, `accessKey` in the body is an alternative
-when a header cannot be sent. If both are present, the header takes precedence.
+password. `accessKey` in the body is an alternative when a header cannot be
+sent. If both are present, the header takes precedence.
 
 #### POST `/api/v1/CallConnector/event`
 
@@ -185,11 +178,11 @@ body is 16,384 bytes. The endpoint also accepts
 
 | Field | Type and requirement | Values and meaning |
 | --- | --- | --- |
-| `event` | String, required, max 16 characters | `incoming`, `ringing`, `answered`, or `ended`; see the lifecycle below. |
+| `event` | String, required, max 16 characters | `answered` or `ended`; see the lifecycle below. |
 | `externalCallId` | String, required unless `espoCallId` is supplied, max 100 characters | Unique phone-system call ID. Keep it unchanged for all events for the same call. |
 | `espoCallId` | String, required unless `externalCallId` is supplied, max 100 characters | Existing EspoCRM Call ID returned by a previous event. Useful when different systems use different external IDs. |
 | `callerNumber` | String, optional, max 50 characters | Prefer an international number such as `+96171123456`. Empty, `anonymous`, `private`, `unknown`, `restricted`, or `withheld` means withheld; matching is not possible. Numbers shorter than the configured minimum after normalization are also treated as withheld. |
-| `agentLoginId` | String, required for `ringing` and `answered`, max 100 characters | Active operator's mapped login ID, or EspoCRM username if username matching is enabled. |
+| `agentLoginId` | String, required for `answered`, optional for `ended`, max 100 characters | Active operator's mapped login ID, or EspoCRM username if username matching is enabled. |
 | `agentExtension` | String, optional, max 30 characters | Mapped extension used as a fallback if the login does not match; it does not replace the required `agentLoginId`. |
 | `source` | String, optional, max 50 characters | Sending system name, e.g. `uccx`, `finesse`, or `simulator`. |
 | `dialedNumber` | String, optional, max 30 characters | Number the caller dialed, e.g. the hotline number. |
@@ -204,23 +197,28 @@ as actual values.
 
 **Event lifecycle:**
 
-- `incoming` creates an in-progress Call, normally with status `Planned`. It
-  does not show a popup.
-- `ringing` targets an operator. Its popup is shown only when that user's
-  ringing-popup preference is enabled; this preference is not yet exposed in
-  the standard Preferences layout.
-- `answered` records the answer time and assigns a matched operator. It
-  normally creates the operator's popup. The Call remains `Planned` while open.
-  An `answered` event can be the first event; no `incoming` event is required.
-- `ended` sets the end time and closes the Call as `Held` if answered, or
-  `Not Held` if unanswered. If no end event arrives, maintenance eventually
-  closes stale connector-managed Calls; that is not the actual hang-up time.
+These are connector event types, not confirmed Cisco event names. The Cisco
+team must verify the events and identifiers available in its deployment.
+Send `answered` when the agent picks up, followed by `ended` when the call
+ends. `incoming` and `ringing` are not accepted. The connector does not
+create records for calls that were never answered.
 
-An event can carry the returned `callId` as `espoCallId` to correlate systems
-that use different identifiers. When identifiers do not match an existing Call,
-the connector may fall back to a recent open Call with the same normalized
-number; ambiguous matches generate a warning. A non-existent `espoCallId`
-without an `externalCallId` is rejected. Repeated events can be marked
+- `answered` creates or updates the Call, records the answer time and assigns
+  a matched operator. It normally creates the operator's popup. The Call
+  remains `Planned` while open.
+- `ended` sets `dateEnd` and closes an answered Call as `Held`. Send it at
+  hang-up to record the actual end time. Without it, maintenance eventually
+  closes stale connector-managed Calls, but does not know the real hang-up time.
+
+Use the same `externalCallId` from the answered event when ending the call,
+or send its returned `callId` as `espoCallId`. A valid `espoCallId` takes
+precedence over `externalCallId`. An `ended` event with no matching Call is
+rejected with HTTP 400; it never creates a Call or falls back to caller number.
+External-ID correlation relies on retained connector event records; use
+`espoCallId` if those records have expired. For `answered` only, an unmatched
+identifier can fall back to a recent open Call with the same normalized number;
+ambiguous matches generate a warning. A non-existent `espoCallId` without an
+`externalCallId` is rejected. Repeated events can be marked
 duplicates based on their event type, agent, call identifier and time; a new
 external ID must be used for each distinct call.
 
@@ -252,44 +250,14 @@ Possible warning values:
 
 | Value | Meaning |
 | --- | --- |
-| `unknown_agent` | A ringing or answering agent could not be uniquely mapped to an active user. |
+| `unknown_agent` | An answering agent could not be uniquely mapped to an active user. |
 | `event_out_of_order` | The timestamp is outside the accepted window or conflicts with the call's event order. |
 | `agent_transfer` | A different mapped agent answered an already assigned Call. |
 | `call_already_ended` | The Call was already closed; its state is not changed. |
-| `ambiguous_correlation` | More than one recent open Call matched the fallback correlation; the most recent matching Call was selected. |
+| `ambiguous_correlation` | More than one recent open Call matched an answered event's fallback correlation; the most recent matching Call was selected. |
 
 A `200` with warnings does not guarantee a popup was delivered. In particular,
 verify operator mapping, permissions and the WebSocket connection.
-
-#### GET `/api/v1/CallConnector/lookup`
-
-Send `X-Call-Connector-Key` and the required URL-encoded `number` query
-parameter, for example
-`/api/v1/CallConnector/lookup?number=%2B96171123456`. The decoded value must
-be valid UTF-8 and at most 50 bytes. Empty or withheld values are accepted but
-cannot match a caller. This endpoint has no request body.
-
-**Successful response:** HTTP `200`, for example:
-
-```json
-{
-  "ok": true,
-  "callerKnown": false,
-  "matchCount": 0,
-  "openRequestCount": 0,
-  "callsLast24h": 0,
-  "lastCallId": ""
-}
-```
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `ok` | Boolean | `true` on success. |
-| `callerKnown` | Boolean | Whether at least one configured caller record matches. |
-| `matchCount` | Integer | Number of matching caller records; names are not returned. |
-| `openRequestCount` | Integer | Number of Calls matching the normalized number with an open status, normally `Planned`. |
-| `callsLast24h` | Integer | Number of Calls with the normalized number and a start time within the last 24 hours. |
-| `lastCallId` | String | ID of the most recent matching Call, or an empty string if none exists. |
 
 #### Errors
 
@@ -299,7 +267,7 @@ in the server log. Do not share secrets or caller data in support tickets.
 
 | HTTP status | Error | Meaning |
 | --- | --- | --- |
-| `400` | `invalid_body`, `invalid_number`, or a validation message | Invalid content type or body, missing or invalid lookup number, or invalid event field. The `error` field can contain a field-specific message. |
+| `400` | `invalid_body` or a validation message | Invalid content type, body, event field or Call ID, or no matching Call for an ended event. |
 | `401` | `unauthorized` | Missing or incorrect connector key. |
 | `403` | `forbidden_ip` | The direct source IP is not allowed. |
 | `413` | `body_too_large` | Event request body exceeds 16,384 bytes. |
@@ -321,8 +289,7 @@ integration and jobs while retaining Call and event data. After reinstalling an
 uninstalled package, re-enable the jobs and integration deliberately.
 
 Agent mapping fields appear on the User form. Notification preference fields
-are not yet added to the standard Preferences layout. Ringing notifications
-require Call-read access to an unassigned Call; own-only access is insufficient.
+are not yet added to the standard Preferences layout.
 
 ## Developer instructions
 

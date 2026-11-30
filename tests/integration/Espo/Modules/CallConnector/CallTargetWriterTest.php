@@ -53,8 +53,9 @@ final class CallTargetWriterTest extends TestCase
         $this->entityManager->saveEntity($team);
 
         $event = EventPayload::fromArray([
-            'event' => 'incoming',
+            'event' => 'answered',
             'externalCallId' => 'writer-call',
+            'agentLoginId' => 'operator',
             'callerNumber' => '03123456',
             'simulated' => true,
         ]);

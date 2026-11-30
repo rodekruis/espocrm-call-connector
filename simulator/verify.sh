@@ -26,16 +26,13 @@ get_record() {
     jq -e 'type == "object"' "$workdir/record" >/dev/null
 }
 
-for scenario in answered missed rona finesse-only withheld duplicate unknown-agent; do
+for scenario in answered transfer body-key withheld duplicate unknown-agent; do
     "$script_dir/simulate-call.sh" "$scenario" --agent "$agent" --agent2 "$agent2" --delay "$delay" \
         > "$workdir/output"
     call_id=$(sed -n 's|^Call: .*/||p' "$workdir/output")
     [[ $call_id =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Missing or invalid Call ID." >&2; exit 1; }
     get_record "Call/$call_id"
     case "$scenario" in
-        missed)
-            jq -e '.status == "Not Held" and .callConnectorMissed == true and (.assignedUserId // "") == ""' \
-                "$workdir/record" >/dev/null ;;
         unknown-agent)
             jq -e '.status == "Held" and .callConnectorMissed == false and (.assignedUserId // "") == ""' \
                 "$workdir/record" >/dev/null ;;
@@ -46,7 +43,7 @@ for scenario in answered missed rona finesse-only withheld duplicate unknown-age
             [[ $user_id =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Invalid assigned user ID." >&2; exit 1; }
             get_record "User/$user_id"
             expected=$agent
-            [[ $scenario == rona ]] && expected=$agent2
+            [[ $scenario == transfer ]] && expected=$agent2
             jq -e --arg expected "$expected" '.userName == $expected' "$workdir/record" >/dev/null ;;
     esac
     printf '%s: verified %s\n' "$scenario" "$call_id"

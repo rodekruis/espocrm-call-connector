@@ -60,30 +60,25 @@ final class PopupProviderTest extends TestCase
         $this->entityManager->getTransactionManager()->rollback();
     }
 
-    public function testRingingMovesBetweenUsersAndAnsweredPopupSurvivesEnd(): void
+    public function testAnsweredPopupMovesOnTransferAndSurvivesEnd(): void
     {
         $this->preferences($this->first, true, true);
         $this->preferences($this->second, true, true);
-        $first = $this->send('ringing', $this->first);
+        $first = $this->send('answered', $this->first);
         self::assertCount(1, $this->provider->get($this->first));
         self::assertCount(0, $this->provider->get($this->second));
-        $this->preferences($this->first, true, false);
-        self::assertCount(0, $this->provider->get($this->first));
-        $this->preferences($this->first, true, true);
 
-        $second = $this->send('ringing', $this->second);
+        $second = $this->send('answered', $this->second);
         self::assertSame($first->callId, $second->callId);
         self::assertSame('superseded', $this->entityManager->getEntityById('CallConnectorEvent', $first->eventId)?->get('popupState'));
         self::assertCount(0, $this->provider->get($this->first));
         self::assertCount(1, $this->provider->get($this->second));
 
-        $answered = $this->send('answered', $this->second);
-        self::assertSame('superseded', $this->entityManager->getEntityById('CallConnectorEvent', $second->eventId)?->get('popupState'));
         $this->send('ended');
         $items = $this->provider->get($this->second);
         self::assertCount(1, $items);
-        self::assertSame($answered->eventId, $items[0]->getId());
-        self::assertSame($answered->callId, $items[0]->getData()->callId);
+        self::assertSame($second->eventId, $items[0]->getId());
+        self::assertSame($second->callId, $items[0]->getData()->callId);
     }
 
     public function testDisabledPreferencePreventsPopup(): void
@@ -94,11 +89,11 @@ final class PopupProviderTest extends TestCase
         self::assertCount(0, $this->provider->get($this->first));
     }
 
-    public function testUnknownAgentSupersedesAnEarlierRingingPopupWithoutTargetingAnyone(): void
+    public function testUnknownAgentSupersedesAnEarlierPopupWithoutTargetingAnyone(): void
     {
         $this->preferences($this->first, true, true);
         $this->preferences($this->second, true, true);
-        $ringing = $this->send('ringing', $this->first);
+        $first = $this->send('answered', $this->first);
         self::assertCount(1, $this->provider->get($this->first));
 
         $event = EventPayload::fromArray([
@@ -110,9 +105,9 @@ final class PopupProviderTest extends TestCase
         $result = $this->processor->process($event, new DateTimeImmutable('now'));
 
         self::assertContains('unknown_agent', $result->warnings);
-        self::assertSame('superseded', $this->entityManager->getEntityById('CallConnectorEvent', $ringing->eventId)?->get('popupState'));
+        self::assertSame('superseded', $this->entityManager->getEntityById('CallConnectorEvent', $first->eventId)?->get('popupState'));
         self::assertNull($this->entityManager->getEntityById('CallConnectorEvent', $result->eventId)?->get('userId'));
-        self::assertNull($this->entityManager->getEntityById('Call', $result->callId)?->get('assignedUserId'));
+        self::assertSame($this->first->getId(), $this->entityManager->getEntityById('Call', $result->callId)?->get('assignedUserId'));
         self::assertCount(0, $this->provider->get($this->first));
         self::assertCount(0, $this->provider->get($this->second));
     }

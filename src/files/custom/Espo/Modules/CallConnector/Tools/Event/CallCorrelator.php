@@ -79,7 +79,7 @@ final class CallCorrelator
             }
         }
 
-        if ($event->event === 'incoming' || $number->withheld) {
+        if ($event->event === 'ended' || $number->withheld) {
             return new CorrelationResult(null);
         }
 
