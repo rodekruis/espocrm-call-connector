@@ -6,12 +6,6 @@
         "noAuth": true
     },
     {
-        "route": "/CallConnector/lookup",
-        "method": "get",
-        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\GetLookup",
-        "noAuth": true
-    },
-    {
         "route": "/CallConnector/popup/:eventId",
         "method": "get",
         "actionClassName": "Espo\\Modules\\CallConnector\\Api\\GetPopup"

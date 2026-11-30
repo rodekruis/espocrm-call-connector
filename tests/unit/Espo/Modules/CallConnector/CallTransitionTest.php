@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace tests\unit\Espo\Modules\CallConnector;
 
 use DateTimeImmutable;
+use Espo\Modules\CallConnector\Tools\Event\CallState;
 use Espo\Modules\CallConnector\Tools\Event\CallTransition;
 use Espo\Modules\CallConnector\Tools\Event\EventPayload;
 use PHPUnit\Framework\TestCase;
@@ -27,16 +28,16 @@ final class CallTransitionTest extends TestCase
         self::assertFalse($ended->state->missed);
     }
 
-    public function testMissedCallAndLateEventsDoNotReopenIt(): void
+    public function testLateEventsDoNotReopenEndedCall(): void
     {
         $transition = new CallTransition();
         $now = new DateTimeImmutable('2026-11-24T12:00:00Z');
-        $ended = $transition->apply(null, $this->event('ended'), null, $now);
+        $answered = $transition->apply(null, $this->event('answered', 'operator1'), 'user1', $now);
+        $ended = $transition->apply($answered->state, $this->event('ended'), null, $now);
         $late = $transition->apply($ended->state, $this->event('answered', 'operator1'), 'user1', $now);
 
-        self::assertTrue($ended->created);
-        self::assertTrue($ended->state->missed);
-        self::assertSame('Not Held', $ended->state->status);
+        self::assertFalse($ended->created);
+        self::assertSame('Held', $ended->state->status);
         self::assertSame($ended->state, $late->state);
         self::assertContains('call_already_ended', $late->warnings);
     }
@@ -58,11 +59,21 @@ final class CallTransitionTest extends TestCase
     {
         $transition = new CallTransition('open', 'finished', 'missed');
         $now = new DateTimeImmutable('2026-11-24T12:00:00Z');
-        $incoming = $transition->apply(null, $this->event('incoming'), null, $now);
-        $ended = $transition->apply($incoming->state, $this->event('ended'), null, $now);
+        $answered = $transition->apply(null, $this->event('answered', 'operator1'), 'user1', $now);
+        $ended = $transition->apply($answered->state, $this->event('ended'), null, $now);
 
-        self::assertSame('open', $incoming->state->status);
-        self::assertSame('missed', $ended->state->status);
+        self::assertSame('open', $answered->state->status);
+        self::assertSame('finished', $ended->state->status);
+    }
+
+    public function testLegacyUnansweredCallCanStillBeEnded(): void
+    {
+        $now = new DateTimeImmutable('2026-11-24T12:00:00Z');
+        $legacy = new CallState('Planned', $now);
+        $ended = (new CallTransition())->apply($legacy, $this->event('ended'), null, $now);
+
+        self::assertSame('Not Held', $ended->state->status);
+        self::assertTrue($ended->state->missed);
     }
 
     public function testOutOfOrderTimestampsNeverEndBeforeAnswer(): void
@@ -86,8 +97,8 @@ final class CallTransitionTest extends TestCase
         $now = new DateTimeImmutable('2026-11-24T12:00:00Z');
         $result = (new CallTransition())->apply(
             null,
-            $this->event('incoming', '', '2026-11-24T09:00:00Z'),
-            null,
+            $this->event('answered', 'operator1', '2026-11-24T09:00:00Z'),
+            'user1',
             $now,
         );
 

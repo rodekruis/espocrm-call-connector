@@ -70,7 +70,7 @@ final class CallCorrelatorTest extends TestCase
         $this->entityManager->saveEntity($older);
         $this->entityManager->saveEntity($newer);
         $event = EventPayload::fromArray([
-            'event' => 'ringing',
+            'event' => 'answered',
             'externalCallId' => 'new-dialog',
             'agentLoginId' => 'operator',
         ]);
@@ -80,7 +80,7 @@ final class CallCorrelatorTest extends TestCase
         self::assertTrue($result->ambiguous);
     }
 
-    public function testIncomingWithheldAndDifferentAnsweredAgentDoNotFallback(): void
+    public function testEndedWithheldAndDifferentAnsweredAgentDoNotFallback(): void
     {
         $call = $this->createCall();
         $call->set([
@@ -89,14 +89,14 @@ final class CallCorrelatorTest extends TestCase
         ]);
         $this->entityManager->saveEntity($call);
         $normalizer = new PhoneNormalizer();
-        $incoming = EventPayload::fromArray(['event' => 'incoming', 'externalCallId' => 'new-id']);
+        $ended = EventPayload::fromArray(['event' => 'ended', 'externalCallId' => 'new-id']);
         $answered = EventPayload::fromArray([
             'event' => 'answered',
             'externalCallId' => 'new-id',
             'agentLoginId' => 'operator',
         ]);
 
-        self::assertNull($this->correlator->find($incoming, $normalizer->normalize($this->number), null, $this->now)->call);
+        self::assertNull($this->correlator->find($ended, $normalizer->normalize($this->number), null, $this->now)->call);
         self::assertNull($this->correlator->find($answered, $normalizer->normalize('anonymous'), null, $this->now)->call);
         self::assertNull($this->correlator->find($answered, $normalizer->normalize($this->number), 'operator-id', $this->now)->call);
         self::assertSame(

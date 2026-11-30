@@ -39,25 +39,6 @@ final class CallTransition
             return new TransitionResult($state, $created, array_values(array_unique($warnings)));
         }
 
-        if (
-            $event->event === 'incoming' && !$created &&
-            ($state->answeredAt !== null || $occurredAt < $state->startedAt)
-        ) {
-            $warnings[] = 'event_out_of_order';
-
-            return new TransitionResult($state, false, array_values(array_unique($warnings)));
-        }
-
-        if ($event->event === 'ringing') {
-            if ($userId === null) {
-                $warnings[] = 'unknown_agent';
-            }
-
-            if ($state->answeredAt !== null) {
-                $warnings[] = 'event_out_of_order';
-            }
-        }
-
         if ($event->event === 'answered') {
             if ($userId === null) {
                 $warnings[] = 'unknown_agent';

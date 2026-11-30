@@ -2,6 +2,10 @@
 
 ## 0.1.2 - in development
 
+- Restricted new events to `answered` and `ended`; an unmatched end is rejected
+  instead of creating a missed Call or correlating by caller number.
+- Removed the optional caller lookup endpoint; call processing and popups
+  continue to match callers without it.
 - Removed the Integrations listing while preserving stored settings on upgrade.
 - Added the installation-specific endpoint, authentication instructions,
   JSON template, field requirements and synthetic example to Settings.

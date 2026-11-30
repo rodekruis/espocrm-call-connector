@@ -16,8 +16,8 @@ final class EventRequestParserTest extends TestCase
     public function testParsesJsonAndFormWithTheSameEventData(): void
     {
         $parser = new EventRequestParser();
-        $json = $parser->parse('application/json; charset=utf-8', '{"event":"incoming","externalCallId":"123","data":{"queue":"1760"}}');
-        $form = $parser->parse('application/x-www-form-urlencoded', 'event=incoming&externalCallId=123&data=%7B%22queue%22%3A%221760%22%7D');
+        $json = $parser->parse('application/json; charset=utf-8', '{"event":"answered","externalCallId":"123","agentLoginId":"operator","data":{"queue":"1760"}}');
+        $form = $parser->parse('application/x-www-form-urlencoded', 'event=answered&externalCallId=123&agentLoginId=operator&data=%7B%22queue%22%3A%221760%22%7D');
 
         self::assertSame(EventPayload::fromArray($json)->data, EventPayload::fromArray($form)->data);
         self::assertSame('123', EventPayload::fromArray($form)->externalCallId);

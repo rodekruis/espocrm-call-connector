@@ -38,7 +38,8 @@ Configure the country calling code, trunk prefix, minimum national length and
 optional prefix-stripping regular expressions for the calling environment.
 `matchEntityTypes` defaults to Contact; optional existing Lead matches do not
 enable Lead creation. The correlation window controls the fallback matching
-of events without a shared call ID. Team IDs, when configured, are added to
+of answered events without a shared call ID; ended events require a matching
+identifier. Team IDs, when configured, are added to
 new Calls. Stale-call and event-retention settings default to 15 minutes,
 4 hours and 30 days respectively.
 
@@ -51,8 +52,8 @@ admin-managed; notification preference fields are not yet exposed in the
 standard Preferences layout.
 
 When a mapped operator answers, the connector adds them as a Call attendee
-and sets their acceptance to Accepted. Ringing and missed calls do not imply
-acceptance. On a transfer, each mapped answering operator is accepted.
+and sets their acceptance to Accepted. On a transfer, each mapped answering
+operator is accepted. Unanswered calls are not created by the current API.
 
 On installation and upgrades, the package checks the existing User detail
 layout and adds only missing mapping fields. Other panels and fields are
@@ -68,9 +69,7 @@ not enable User import globally. A safe, restricted bulk-mapping workflow
 still needs to be designed and reviewed before production use.
 
 Give operators access to the relevant Calls and Contacts, including field
-permissions. Ringing Calls are not assigned yet: an own-only Call role cannot
-read their details. Use an appropriate team or other access rule for ringing
-popups. Account creation also requires Account-create and Call-parent edit
+permissions. Account creation also requires Account-create and Call-parent edit
 permissions.
 
 WebSocket is optional. When disabled, Espo's grouped notification polling
@@ -84,8 +83,9 @@ delivery fails.
 ## Maintenance and removal
 
 The stale-call job runs every five minutes and processes batches of up to
-100 Calls per category. It marks old unanswered Calls as missed, closes stale
-answered Calls and dismisses old pending popups. Only Calls bearing the
+100 Calls per category. It marks old unanswered Calls from earlier connector
+versions as missed, closes stale answered Calls and dismisses old pending
+popups. Only Calls bearing the
 connector-managed marker are swept. Calls created by older development builds
 before this marker was introduced are not backfilled.
 
@@ -106,6 +106,7 @@ operation: back up the database and plan it with the Espo administrator.
 | --- | --- |
 | 401 | Key matches the `CallConnectorAccessKey` App Secret and is sent in the header or body. |
 | 403 | The direct source IP is permitted; for popup actions, check the operator's Call and target-record access. |
+| 400 on `ended` | The `externalCallId` matches a retained earlier event, or `espoCallId` identifies an existing Call. Caller number alone cannot match an end. |
 | 503 | The integration is enabled. |
 | `unknown_agent` | The agent is active and its login ID, username or extension matches. |
 | No popup | The event is addressed to the signed-in user, popups are enabled, and the user can read the Call. Check WebSocket or polling. |

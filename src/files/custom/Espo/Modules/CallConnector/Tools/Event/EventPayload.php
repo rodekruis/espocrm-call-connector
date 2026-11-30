@@ -59,7 +59,7 @@ final class EventPayload
             $fields[$field] = $value;
         }
 
-        if (!in_array($fields['event'], ['incoming', 'ringing', 'answered', 'ended'], true)) {
+        if (!in_array($fields['event'], ['answered', 'ended'], true)) {
             throw new InvalidArgumentException('Invalid field: event.');
         }
 
@@ -67,11 +67,8 @@ final class EventPayload
             throw new InvalidArgumentException('externalCallId or espoCallId is required.');
         }
 
-        if (
-            in_array($fields['event'], ['ringing', 'answered'], true) &&
-            $fields['agentLoginId'] === ''
-        ) {
-            throw new InvalidArgumentException('agentLoginId is required for ringing and answered.');
+        if ($fields['event'] === 'answered' && $fields['agentLoginId'] === '') {
+            throw new InvalidArgumentException('agentLoginId is required for answered.');
         }
 
         $occurredAt = null;

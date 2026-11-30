@@ -10,14 +10,18 @@ script requires `curl` and `jq`:
 
 ```bash
 ./simulate-call.sh answered --caller "03123456" --agent operator1
-./simulate-call.sh missed --caller "71123456"
-./simulate-call.sh rona --caller "03123456" --agent operator1 --agent2 operator2
-./simulate-call.sh finesse-only --caller "01234567" --agent operator2
+./simulate-call.sh transfer --caller "03123456" --agent operator1 --agent2 operator2
+./simulate-call.sh body-key --caller "01234567" --agent operator2
 ./simulate-call.sh withheld --agent operator1
 ./simulate-call.sh duplicate --caller "03123456" --agent operator1
 ./simulate-call.sh unknown-agent --caller "03123456"
 ./simulate-call.sh burst --count 20 --agent operator1
 ```
+
+Each scenario sends `answered` then `ended`; `transfer` sends another answer
+for the second agent and `duplicate` retries the first answer. `body-key`
+tests the alternative body authentication only; it does not establish that
+a Cisco desktop workflow can safely store the key.
 
 Events are marked as simulated. The default delay is three seconds; use
 `--delay 0` for faster tests. The burst scenario sends calls concurrently

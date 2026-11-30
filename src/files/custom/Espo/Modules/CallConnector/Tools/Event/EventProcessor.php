@@ -88,20 +88,24 @@ final class EventProcessor
         PhoneNormalizer $normalizer,
         ProcessingSettings $settings,
     ): ProcessingResult {
-        if (
-            $event->externalCallId === '' &&
-            $this->entityManager->getEntityById('Call', $event->espoCallId) === null
-        ) {
+        $explicitCallExists = $event->espoCallId !== '' &&
+            $this->entityManager->getEntityById('Call', $event->espoCallId) !== null;
+
+        if ($event->externalCallId === '' && !$explicitCallExists) {
             throw new InvalidCallId('Invalid field: espoCallId.');
         }
 
-        $duplicate = $this->findDuplicate($event, $now);
+        $duplicate = $this->findDuplicate($event, $now, $explicitCallExists);
 
         if ($duplicate !== null) {
             $callId = $duplicate->get('callId');
 
             if (!is_string($callId) || $callId === '') {
                 throw new RuntimeException('Duplicate event has no associated Call.');
+            }
+
+            if ($event->event === 'ended' && $this->entityManager->getEntityById('Call', $callId) === null) {
+                throw new InvalidCallId('No Call found for ended event.');
             }
 
             return new ProcessingResult(
@@ -119,6 +123,11 @@ final class EventProcessor
         $correlation = (new CallCorrelator($this->entityManager, $this->metadata, $settings->correlationWindowMinutes))
             ->find($event, $number, $userId, $now);
         $call = $correlation->call;
+
+        if ($event->event === 'ended' && $call === null) {
+            throw new InvalidCallId('No Call found for ended event.');
+        }
+
         $transition = $this->transition->apply($call !== null ? $this->readState($call) : null, $event, $userId, $now);
         $warnings = $transition->warnings;
 
@@ -180,13 +189,15 @@ final class EventProcessor
         return new ProcessingResult($record->getId(), $call->getId(), $matches->count, false, $warnings, $popupChanges);
     }
 
-    private function findDuplicate(EventPayload $event, DateTimeImmutable $now): ?Entity
+    private function findDuplicate(EventPayload $event, DateTimeImmutable $now, bool $explicitCallExists): ?Entity
     {
         $conditions = ['eventType' => $event->event, 'agentLoginId' => $event->agentLoginId];
 
         if ($event->externalCallId !== '') {
             $conditions['externalCallId'] = $event->externalCallId;
-        } else {
+        }
+
+        if ($event->externalCallId === '' || $explicitCallExists) {
             $conditions['callId'] = $event->espoCallId;
         }
 

@@ -50,18 +50,20 @@ final class EventPayloadTest extends TestCase
     public static function invalidCases(): iterable
     {
         yield 'unknown event' => [['event' => 'transferred', 'externalCallId' => 'x']];
-        yield 'missing id' => [['event' => 'incoming']];
-        yield 'unresolved id' => [['event' => 'incoming', 'externalCallId' => '${dialogId}']];
+        yield 'incoming removed' => [['event' => 'incoming', 'externalCallId' => 'x']];
+        yield 'ringing removed' => [['event' => 'ringing', 'externalCallId' => 'x', 'agentLoginId' => 'operator']];
+        yield 'missing id' => [['event' => 'ended']];
+        yield 'unresolved id' => [['event' => 'ended', 'externalCallId' => '${dialogId}']];
         yield 'missing agent' => [['event' => 'answered', 'externalCallId' => 'x']];
         yield 'invalid agent type' => [['event' => 'answered', 'externalCallId' => 'x', 'agentLoginId' => []]];
-        yield 'long caller' => [['event' => 'incoming', 'externalCallId' => 'x', 'callerNumber' => str_repeat('1', 51)]];
+        yield 'long caller' => [['event' => 'ended', 'externalCallId' => 'x', 'callerNumber' => str_repeat('1', 51)]];
         yield 'bad boolean' => [['event' => 'ended', 'externalCallId' => 'x', 'simulated' => 'maybe']];
         yield 'invalid date' => [['event' => 'ended', 'externalCallId' => 'x', 'occurredAt' => '2026-02-30T12:00:00Z']];
         yield 'missing time zone' => [['event' => 'ended', 'externalCallId' => 'x', 'occurredAt' => '2026-01-01T12:00:00']];
-        yield 'nested data' => [['event' => 'incoming', 'externalCallId' => 'x', 'data' => ['key' => ['nested']]]];
-        yield 'nested access key' => [['event' => 'incoming', 'externalCallId' => 'x', 'data' => ['accessKey' => 'secret']]];
-        yield 'long data' => [['event' => 'incoming', 'externalCallId' => 'x', 'data' => ['key' => str_repeat('x', 256)]]];
-        yield 'too many data keys' => [['event' => 'incoming', 'externalCallId' => 'x', 'data' => array_fill_keys(range('a', 'u'), 'x')]];
+        yield 'nested data' => [['event' => 'ended', 'externalCallId' => 'x', 'data' => ['key' => ['nested']]]];
+        yield 'nested access key' => [['event' => 'ended', 'externalCallId' => 'x', 'data' => ['accessKey' => 'secret']]];
+        yield 'long data' => [['event' => 'ended', 'externalCallId' => 'x', 'data' => ['key' => str_repeat('x', 256)]]];
+        yield 'too many data keys' => [['event' => 'ended', 'externalCallId' => 'x', 'data' => array_fill_keys(range('a', 'u'), 'x')]];
     }
 
     #[DataProvider('invalidCases')]

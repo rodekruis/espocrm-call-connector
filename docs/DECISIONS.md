@@ -123,10 +123,9 @@
   available, but its button is no longer in the panel.
 - Popup labels are in `Global`, not the administrator-only event scope:
   Espo does not send that scope's translations to regular operators.
-- A ringing Call is unassigned, so an operator with only own-Call read
-  access cannot see its details until it is assigned. Ringing notifications
-  require a role granting access to the unassigned Call, such as a suitable
-  team-based role and Call team. The connector does not bypass Call ACL.
+- Historical ringing notifications from older versions require Call-read
+  access to an unassigned Call. The current API accepts only answered and
+  ended events and does not bypass Call ACL.
 - Notes are appended after reading the current Call through the standard API.
   When Espo optimistic concurrency is enabled on Call, the version header is
   sent; without it simultaneous edits can overwrite one another.

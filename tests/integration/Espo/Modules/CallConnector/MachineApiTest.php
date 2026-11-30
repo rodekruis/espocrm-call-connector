@@ -8,7 +8,7 @@ use Espo\Core\Api\Request;
 use Espo\Core\Application;
 use Espo\Core\InjectableFactory;
 use Espo\Core\Utils\Crypt;
-use Espo\Modules\CallConnector\Api\GetLookup;
+use Espo\Core\Utils\Route;
 use Espo\Modules\CallConnector\Api\PostEvent;
 use Espo\Modules\CallConnector\Tools\Config\SettingsProvider;
 use Espo\Modules\CallConnector\Tools\Config\Setup;
@@ -50,23 +50,44 @@ final class MachineApiTest extends TestCase
         $this->entityManager->getTransactionManager()->rollback();
     }
 
+    public function testMachineRoutesExposeEventsButNotLookup(): void
+    {
+        $routes = $this->factory->create(Route::class)->getFullList();
+        $machineRoutes = array_map(
+            static fn ($route): string => $route->getMethod() . ' ' . $route->getRoute(),
+            $routes,
+        );
+
+        self::assertContains('POST /CallConnector/event', $machineRoutes);
+        self::assertNotContains('GET /CallConnector/lookup', $machineRoutes);
+    }
+
     public function testPostEventAuthenticationValidationAndIdempotency(): void
     {
         $action = $this->factory->create(PostEvent::class);
-        $body = json_encode(['event' => 'incoming', 'externalCallId' => $this->externalId], JSON_THROW_ON_ERROR);
+        $body = json_encode(['event' => 'answered', 'externalCallId' => $this->externalId, 'agentLoginId' => 'operator'], JSON_THROW_ON_ERROR);
 
         self::assertSame(401, $action->process($this->request($body, 'wrong'))->getStatusCode());
         self::assertSame(403, $action->process($this->request($body, $this->key, '192.0.2.1'))->getStatusCode());
         self::assertSame(413, $action->process($this->request(str_repeat('x', 16385), $this->key))->getStatusCode());
         self::assertSame(400, $action->process($this->request('{', $this->key))->getStatusCode());
         $invalidNumber = json_encode([
-            'event' => 'incoming',
+            'event' => 'answered',
             'externalCallId' => $this->externalId,
+            'agentLoginId' => 'operator',
             'callerNumber' => str_repeat('1', 40),
         ], JSON_THROW_ON_ERROR);
         self::assertSame(400, $action->process($this->request($invalidNumber, $this->key))->getStatusCode());
         $invalidCall = json_encode(['event' => 'ended', 'espoCallId' => 'nonexistent-call'], JSON_THROW_ON_ERROR);
         self::assertSame(400, $action->process($this->request($invalidCall, $this->key))->getStatusCode());
+        $unmatchedEnd = json_encode(['event' => 'ended', 'externalCallId' => 'unknown-' . $this->externalId], JSON_THROW_ON_ERROR);
+        $unmatchedResponse = $action->process($this->request($unmatchedEnd, $this->key));
+        self::assertSame(400, $unmatchedResponse->getStatusCode());
+        self::assertSame('No Call found for ended event.', json_decode((string) $unmatchedResponse->getBody(), true, 32, JSON_THROW_ON_ERROR)['error']);
+        foreach (['incoming', 'ringing'] as $removed) {
+            $removedBody = json_encode(['event' => $removed, 'externalCallId' => $this->externalId, 'agentLoginId' => 'operator'], JSON_THROW_ON_ERROR);
+            self::assertSame(400, $action->process($this->request($removedBody, $this->key))->getStatusCode());
+        }
 
         $first = $action->process($this->request($body, $this->key));
         self::assertSame(200, $first->getStatusCode());
@@ -79,13 +100,14 @@ final class MachineApiTest extends TestCase
         self::assertSame($data['callId'], $duplicateData['callId']);
     }
 
-    public function testFormBodyKeyAndLookupContainNoPersonalDetails(): void
+    public function testFormBodyKeyIsNotStoredInEventPayload(): void
     {
         $post = $this->factory->create(PostEvent::class);
         $form = http_build_query([
             'accessKey' => $this->key,
-            'event' => 'incoming',
+            'event' => 'answered',
             'externalCallId' => $this->externalId,
+            'agentLoginId' => 'operator',
             'callerNumber' => 'anonymous',
         ]);
         $result = $post->process($this->request($form, null, '127.0.0.1', 'application/x-www-form-urlencoded'));
@@ -94,24 +116,9 @@ final class MachineApiTest extends TestCase
         $event = $this->entityManager->getEntityById('CallConnectorEvent', $eventData['eventId']);
         self::assertNotNull($event);
         self::assertStringNotContainsString($this->key, (string) $event->get('payload'));
-
-        $lookup = $this->factory->create(GetLookup::class);
-        $response = $lookup->process($this->request('', $this->key, '127.0.0.1', '', 'anonymous'));
-        self::assertSame(200, $response->getStatusCode());
-        self::assertSame([
-            'ok' => true,
-            'callerKnown' => false,
-            'matchCount' => 0,
-            'openRequestCount' => 0,
-            'callsLast24h' => 0,
-            'lastCallId' => '',
-        ], json_decode((string) $response->getBody(), true, 32, JSON_THROW_ON_ERROR));
-        self::assertSame(400, $lookup->process(
-            $this->request('', $this->key, '127.0.0.1', '', str_repeat('1', 40)),
-        )->getStatusCode());
     }
 
-    public function testLookupCountsKnownCallerAndIncludesOlderLastCall(): void
+    public function testEventMatchesKnownCaller(): void
     {
         $number = '7' . random_int(10000000, 99999999);
         $contact = $this->entityManager->getNewEntity('Contact');
@@ -127,30 +134,10 @@ final class MachineApiTest extends TestCase
             'phoneNumberId' => $phone->getId(),
         ]);
         $this->entityManager->saveEntity($relation);
-        $call = $this->entityManager->getNewEntity('Call');
-        $call->set([
-            'name' => 'Synthetic older call',
-            'status' => 'Held',
-            'dateStart' => gmdate('Y-m-d H:i:s', time() - 172800),
-            'callConnectorCallerNormalized' => '961' . $number,
-        ]);
-        $this->entityManager->saveEntity($call);
-
-        $lookup = $this->factory->create(GetLookup::class);
-        $response = $lookup->process($this->request('', $this->key, '127.0.0.1', '', $number));
-        self::assertSame(200, $response->getStatusCode());
-        self::assertSame([
-            'ok' => true,
-            'callerKnown' => true,
-            'matchCount' => 1,
-            'openRequestCount' => 0,
-            'callsLast24h' => 0,
-            'lastCallId' => $call->getId(),
-        ], json_decode((string) $response->getBody(), true, 32, JSON_THROW_ON_ERROR));
-
         $body = json_encode([
-            'event' => 'incoming',
+            'event' => 'answered',
             'externalCallId' => $this->externalId,
+            'agentLoginId' => 'operator',
             'callerNumber' => '0' . $number,
         ], JSON_THROW_ON_ERROR);
         $post = $this->factory->create(PostEvent::class)->process($this->request($body, $this->key));
@@ -161,31 +148,20 @@ final class MachineApiTest extends TestCase
         $created = $this->entityManager->getEntityById('Call', $data['callId']);
         self::assertNotNull($created);
         self::assertSame($contact->getId(), $created->get('parentId'));
-
-        $response = $lookup->process($this->request('', $this->key, '127.0.0.1', '', $number));
-        self::assertSame([
-            'ok' => true,
-            'callerKnown' => true,
-            'matchCount' => 1,
-            'openRequestCount' => 1,
-            'callsLast24h' => 1,
-            'lastCallId' => $data['callId'],
-        ], json_decode((string) $response->getBody(), true, 32, JSON_THROW_ON_ERROR));
     }
 
-    public function testDisabledIntegrationRefusesBothActions(): void
+    public function testDisabledIntegrationRefusesEvents(): void
     {
         $integration = $this->entityManager->getEntityById('Integration', SettingsProvider::INTEGRATION_ID);
         self::assertNotNull($integration);
         $integration->set('enabled', false);
         $this->entityManager->saveEntity($integration);
-        $request = $this->request('{"event":"incoming","externalCallId":"test"}', $this->key);
+        $request = $this->request('{"event":"answered","externalCallId":"test","agentLoginId":"operator"}', $this->key);
 
         self::assertSame(503, $this->factory->create(PostEvent::class)->process($request)->getStatusCode());
-        self::assertSame(503, $this->factory->create(GetLookup::class)->process($request)->getStatusCode());
     }
 
-    public function testConfiguredPhoneNormalizationIsSharedByEventAndLookup(): void
+    public function testEventUsesConfiguredPhoneNormalization(): void
     {
         $integration = $this->entityManager->getEntityById('Integration', SettingsProvider::INTEGRATION_ID);
         self::assertNotNull($integration);
@@ -198,8 +174,9 @@ final class MachineApiTest extends TestCase
         $this->entityManager->saveEntity($integration);
         $number = '6' . random_int(10000000, 99999999);
         $body = json_encode([
-            'event' => 'incoming',
+            'event' => 'answered',
             'externalCallId' => $this->externalId,
+            'agentLoginId' => 'operator',
             'callerNumber' => '90' . $number,
         ], JSON_THROW_ON_ERROR);
         $response = $this->factory->create(PostEvent::class)->process($this->request($body, $this->key));
@@ -208,20 +185,9 @@ final class MachineApiTest extends TestCase
         $call = $this->entityManager->getEntityById('Call', $data['callId']);
         self::assertNotNull($call);
         self::assertSame('31' . $number, $call->get('callConnectorCallerNormalized'));
-        $response = $this->factory->create(GetLookup::class)->process(
-            $this->request('', $this->key, '127.0.0.1', '', '+31' . $number),
-        );
-        self::assertSame(200, $response->getStatusCode());
-        $lookup = json_decode((string) $response->getBody(), true, 32, JSON_THROW_ON_ERROR);
-        self::assertSame(1, $lookup['callsLast24h']);
-        self::assertSame($data['callId'], $lookup['lastCallId']);
-
         $integration->set('stripPrefixesRegex', '[');
         $this->entityManager->saveEntity($integration);
         self::assertSame(503, $this->factory->create(PostEvent::class)->process($this->request($body, $this->key))->getStatusCode());
-        self::assertSame(503, $this->factory->create(GetLookup::class)->process(
-            $this->request('', $this->key, '127.0.0.1', '', '+31' . $number),
-        )->getStatusCode());
     }
 
     public function testProcessingUsesConfiguredAssignmentAndCallDefaults(): void
@@ -269,7 +235,6 @@ final class MachineApiTest extends TestCase
         ?string $key,
         string $address = '127.0.0.1',
         string $contentType = 'application/json',
-        ?string $number = null,
     ): Request {
         $request = $this->createStub(Request::class);
         $request->method('getBodyContents')->willReturn($body);
@@ -279,7 +244,6 @@ final class MachineApiTest extends TestCase
             default => null,
         });
         $request->method('getServerParam')->willReturn($address);
-        $request->method('getQueryParam')->willReturn($number);
 
         return $request;
     }
