@@ -1,0 +1,10 @@
+{
+    "fields": {
+        "callConnectorAgentLoginId": {
+            "nonAdminReadOnly": true
+        },
+        "callConnectorAgentExtension": {
+            "nonAdminReadOnly": true
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "fields": {
+        "callConnectorAgentLoginId": {
+            "type": "varchar",
+            "view": "call-connector:views/fields/agent-mapping",
+            "maxLength": 100,
+            "index": true
+        },
+        "callConnectorAgentExtension": {
+            "type": "varchar",
+            "view": "call-connector:views/fields/agent-mapping",
+            "maxLength": 30,
+            "index": true
+        }
+    }
+}

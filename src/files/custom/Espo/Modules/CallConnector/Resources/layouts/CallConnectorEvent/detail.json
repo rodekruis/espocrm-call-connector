@@ -1,0 +1,17 @@
+[
+    {
+        "label": "",
+        "rows": [
+            [{"name": "eventType"}, {"name": "processingStatus"}],
+            [{"name": "externalCallId"}, {"name": "source"}],
+            [{"name": "callerNumberRaw"}, {"name": "callerNumberNormalized"}],
+            [{"name": "callerWithheld"}, {"name": "dialedNumber"}],
+            [{"name": "agentLoginId"}, {"name": "agentExtension"}],
+            [{"name": "user"}, {"name": "call"}],
+            [{"name": "matchCount"}, {"name": "simulated"}],
+            [{"name": "occurredAt"}, {"name": "createdAt"}],
+            [{"name": "popupState"}, {"name": "processingMessage"}],
+            [{"name": "payload"}]
+        ]
+    }
+]

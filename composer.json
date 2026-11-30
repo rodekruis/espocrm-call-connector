@@ -1,0 +1,16 @@
+{
+    "name": "espocrm/ext-call-connector",
+    "require": {
+        "php": ">=8.3"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Espo\\Modules\\CallConnector\\": "src/files/custom/Espo/Modules/CallConnector",
+            "tests\\unit\\Espo\\Modules\\CallConnector\\": "tests/unit/Espo/Modules/CallConnector"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5",
+        "phpstan/phpstan": "^2.1"
+    }
+}

@@ -1,0 +1,25 @@
+{
+    "fields": {
+        "name": "Name",
+        "eventType": "Event type",
+        "source": "Source",
+        "externalCallId": "External call ID",
+        "callerNumberRaw": "Caller number",
+        "callerNumberNormalized": "Normalized caller number",
+        "callerWithheld": "Number withheld",
+        "dialedNumber": "Dialed number",
+        "agentLoginId": "Agent login ID",
+        "agentExtension": "Agent extension",
+        "user": "User",
+        "call": "Call",
+        "matchCount": "Matches",
+        "occurredAt": "Occurred at",
+        "simulated": "Simulated",
+        "popupState": "Popup state",
+        "processingStatus": "Processing status",
+        "processingMessage": "Processing message",
+        "payload": "Payload",
+        "createdAt": "Created at"
+    },
+    "links": {"user": "User", "call": "Call"}
+}

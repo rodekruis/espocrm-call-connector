@@ -1,0 +1,9 @@
+[
+    {"name": "eventType"},
+    {"name": "externalCallId"},
+    {"name": "user"},
+    {"name": "call"},
+    {"name": "processingStatus"},
+    {"name": "simulated"},
+    {"name": "createdAt"}
+]

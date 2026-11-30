@@ -1,0 +1,8 @@
+{
+    "fields": {
+        "callConnectorPopupEnabled": "Call popups",
+        "callConnectorPopupOnRinging": "Show popup on ringing",
+        "callConnectorAutoOpen": "Open answered calls",
+        "callConnectorSound": "Play call notification sound"
+    }
+}

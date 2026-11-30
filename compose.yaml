@@ -1,0 +1,65 @@
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: espocrm
+      MARIADB_USER: espocrm
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  espo:
+    image: espocrm/espocrm:${ESPO_VERSION:-9.3.11}
+    environment:
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: db
+      ESPOCRM_DATABASE_USER: espocrm
+      ESPOCRM_DATABASE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      ESPOCRM_ADMIN_USERNAME: admin
+      ESPOCRM_ADMIN_PASSWORD: ${ESPO_ADMIN_PASSWORD:?Set ESPO_ADMIN_PASSWORD}
+      ESPOCRM_SITE_URL: http://localhost:${ESPO_PORT:-8082}
+      ESPOCRM_CONFIG_USE_WEB_SOCKET: "true"
+      ESPOCRM_CONFIG_WEB_SOCKET_URL: ws://localhost:${ESPO_WEBSOCKET_PORT:-8083}
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: tcp://websocket:7777
+    volumes:
+      - espo:/var/www/html
+    ports:
+      - "127.0.0.1:${ESPO_PORT:-8082}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  daemon:
+    image: espocrm/espocrm:${ESPO_VERSION:-9.3.11}
+    entrypoint: docker-daemon.sh
+    restart: unless-stopped
+    volumes:
+      - espo:/var/www/html
+    depends_on:
+      - espo
+
+  websocket:
+    image: espocrm/espocrm:${ESPO_VERSION:-9.3.11}
+    entrypoint: docker-websocket.sh
+    restart: unless-stopped
+    environment:
+      ESPOCRM_CONFIG_USE_WEB_SOCKET: "true"
+      ESPOCRM_CONFIG_WEB_SOCKET_URL: ws://localhost:${ESPO_WEBSOCKET_PORT:-8083}
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBSCRIBER_DSN: tcp://*:7777
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: tcp://websocket:7777
+    volumes:
+      - espo:/var/www/html
+    ports:
+      - "127.0.0.1:${ESPO_WEBSOCKET_PORT:-8083}:8080"
+    depends_on:
+      - espo
+
+volumes:
+  database:
+  espo:

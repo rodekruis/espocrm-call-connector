@@ -1,0 +1,33 @@
+{
+    "fields": {
+        "name": {"type": "varchar", "maxLength": 150, "required": true, "readOnly": true},
+        "eventType": {"type": "enum", "options": ["incoming", "ringing", "answered", "ended"], "readOnly": true},
+        "source": {"type": "varchar", "maxLength": 50, "readOnly": true},
+        "externalCallId": {"type": "varchar", "maxLength": 100, "index": true, "readOnly": true},
+        "callerNumberRaw": {"type": "varchar", "maxLength": 50, "readOnly": true},
+        "callerNumberNormalized": {"type": "varchar", "maxLength": 30, "index": true, "readOnly": true},
+        "callerWithheld": {"type": "bool", "readOnly": true},
+        "dialedNumber": {"type": "varchar", "maxLength": 30, "readOnly": true},
+        "agentLoginId": {"type": "varchar", "maxLength": 100, "readOnly": true},
+        "agentExtension": {"type": "varchar", "maxLength": 30, "readOnly": true},
+        "user": {"type": "link", "readOnly": true},
+        "call": {"type": "link", "readOnly": true},
+        "matchCount": {"type": "int", "readOnly": true},
+        "occurredAt": {"type": "datetime", "readOnly": true, "hasSeconds": true},
+        "simulated": {"type": "bool", "readOnly": true},
+        "popupState": {"type": "enum", "options": ["none", "pending", "dismissed", "superseded"], "default": "none", "readOnly": true},
+        "processingStatus": {"type": "enum", "options": ["processed", "duplicate", "warning", "error"], "readOnly": true},
+        "processingMessage": {"type": "varchar", "maxLength": 255, "readOnly": true},
+        "payload": {"type": "text", "readOnly": true},
+        "createdAt": {"type": "datetime", "readOnly": true, "hasSeconds": true}
+    },
+    "links": {
+        "user": {"type": "belongsTo", "entity": "User"},
+        "call": {"type": "belongsTo", "entity": "Call"}
+    },
+    "indexes": {
+        "userPopupState": {"columns": ["userId", "popupState", "deleted"]},
+        "createdAt": {"columns": ["createdAt", "deleted"]}
+    },
+    "collection": {"orderBy": "createdAt", "order": "desc"}
+}

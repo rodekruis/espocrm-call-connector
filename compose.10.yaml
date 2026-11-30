@@ -1,0 +1,21 @@
+services:
+  espo:
+    volumes: !override
+      - data:/var/www/html/data
+      - custom:/var/www/html/custom
+      - client-custom:/var/www/html/client/custom
+  daemon:
+    volumes: !override
+      - data:/var/www/html/data
+      - custom:/var/www/html/custom
+      - client-custom:/var/www/html/client/custom
+  websocket:
+    volumes: !override
+      - data:/var/www/html/data
+      - custom:/var/www/html/custom
+      - client-custom:/var/www/html/client/custom
+
+volumes:
+  data:
+  custom:
+  client-custom:

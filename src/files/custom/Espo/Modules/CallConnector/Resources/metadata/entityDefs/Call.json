@@ -1,0 +1,19 @@
+{
+    "fields": {
+        "callConnectorExternalId": {"type": "varchar", "maxLength": 100, "index": true, "readOnly": true},
+        "callConnectorCallerNumber": {"type": "varchar", "maxLength": 50, "readOnly": true},
+        "callConnectorCallerNormalized": {"type": "varchar", "maxLength": 30, "index": true, "readOnly": true, "layoutDetailDisabled": true, "layoutListDisabled": true},
+        "callConnectorWithheld": {"type": "bool", "readOnly": true},
+        "callConnectorAnsweredAt": {"type": "datetime", "readOnly": true, "hasSeconds": true},
+        "callConnectorMissed": {"type": "bool", "readOnly": true},
+        "callConnectorAgentLoginId": {"type": "varchar", "maxLength": 100, "readOnly": true},
+        "callConnectorSimulated": {"type": "bool", "readOnly": true},
+        "callConnectorDiscarded": {"type": "bool"},
+        "callConnectorManaged": {"type": "bool", "default": false, "readOnly": true, "index": true, "layoutDetailDisabled": true, "layoutListDisabled": true},
+        "callConnectorRelatedCall": {"type": "link"}
+    },
+    "links": {
+        "callConnectorRelatedCall": {"type": "belongsTo", "entity": "Call", "foreign": "callConnectorFollowUps"},
+        "callConnectorFollowUps": {"type": "hasMany", "entity": "Call", "foreign": "callConnectorRelatedCall"}
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "module": "CallConnector",
+    "name": "Call Connector",
+    "description": "Links contact-centre call events to EspoCRM Calls with operator popups.",
+    "author": "510 – Netherlands Red Cross",
+    "bundled": true,
+    "acceptableVersions": [
+        ">=9.3.0 <11.0.0"
+    ],
+    "php": [
+        ">=8.3"
+    ],
+    "scripts": []
+}

@@ -1,0 +1,39 @@
+[
+    {
+        "route": "/CallConnector/event",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\PostEvent",
+        "noAuth": true
+    },
+    {
+        "route": "/CallConnector/lookup",
+        "method": "get",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\GetLookup",
+        "noAuth": true
+    },
+    {
+        "route": "/CallConnector/popup/:eventId",
+        "method": "get",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\GetPopup"
+    },
+    {
+        "route": "/CallConnector/popup/:eventId/dismiss",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\PostDismissPopup"
+    },
+    {
+        "route": "/CallConnector/popup/:eventId/link",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\PostLinkPopup"
+    },
+    {
+        "route": "/CallConnector/popup/:eventId/relate",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\PostRelatePopup"
+    },
+    {
+        "route": "/CallConnector/popup/:eventId/discard",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\CallConnector\\Api\\PostDiscardPopup"
+    }
+]

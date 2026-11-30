@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:8084
+@key = REPLACE_WITH_TEST_KEY
+@agent = operator1
+@caller = 03123456
+@externalId = REPLACE_WITH_UNIQUE_CALL_ID
+
+### Incoming
+# @name incoming
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+X-Call-Connector-Key: {{key}}
+
+{"event":"incoming","source":"simulator","externalCallId":"{{externalId}}","callerNumber":"{{caller}}","simulated":true}
+
+### Ringing
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+X-Call-Connector-Key: {{key}}
+
+{"event":"ringing","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
+
+### Answered
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+X-Call-Connector-Key: {{key}}
+
+{"event":"answered","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
+
+### Ended
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+X-Call-Connector-Key: {{key}}
+
+{"event":"ended","source":"simulator","externalCallId":"{{externalId}}","espoCallId":"{{incoming.response.body.callId}}","simulated":true}
+
+### Lookup
+GET {{baseUrl}}/api/v1/CallConnector/lookup?number={{caller}}
+X-Call-Connector-Key: {{key}}
+
+### Finesse-style answer: choose a different unique external ID
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+
+{"accessKey":"{{key}}","event":"answered","source":"simulator","externalCallId":"{{externalId}}-finesse","callerNumber":"{{caller}}","agentLoginId":"{{agent}}","simulated":true}
+
+### Invalid key: expect 401
+POST {{baseUrl}}/api/v1/CallConnector/event
+Content-Type: application/json
+X-Call-Connector-Key: invalid
+
+{"event":"incoming","source":"simulator","externalCallId":"{{externalId}}-invalid","simulated":true}

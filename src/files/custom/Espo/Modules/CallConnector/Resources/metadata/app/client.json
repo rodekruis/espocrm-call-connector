@@ -1,0 +1,6 @@
+{
+    "scriptList": ["client/custom/modules/call-connector/lib/init.js"],
+    "linkList": [
+        {"href": "client/custom/modules/call-connector/css/popup.css", "rel": "stylesheet"}
+    ]
+}

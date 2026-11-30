@@ -1,0 +1,17 @@
+{
+    "fields": {
+        "allowedIpAddresses": {"type": "text"},
+        "countryCallingCode": {"type": "varchar", "maxLength": 3, "default": "961"},
+        "trunkPrefix": {"type": "varchar", "maxLength": 8, "default": "0"},
+        "minNationalLength": {"type": "int", "min": 1, "max": 30, "default": 6},
+        "stripPrefixesRegex": {"type": "text"},
+        "matchEntityTypes": {"type": "multiEnum", "options": ["Contact", "Lead"], "default": ["Contact"]},
+        "matchUserName": {"type": "bool", "default": true},
+        "correlationWindowMinutes": {"type": "int", "min": 1, "max": 1440, "default": 5},
+        "callNameTemplate": {"type": "varchar", "maxLength": 180, "default": "1760 - {number}"},
+        "assignTeamIds": {"type": "array"},
+        "staleRingingMinutes": {"type": "int", "min": 1, "max": 10080, "default": 15},
+        "staleAnsweredHours": {"type": "int", "min": 1, "max": 720, "default": 4},
+        "eventRetentionDays": {"type": "int", "min": 1, "max": 3650, "default": 30}
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "espocrm": {
+        "repository": "https://github.com/espocrm/espocrm.git",
+        "branch": "9.3.11"
+    },
+    "database": {
+        "host": "localhost",
+        "port": null,
+        "charset": "utf8mb4",
+        "dbname": "ext-call-connector",
+        "user": "root",
+        "platform": "Mysql"
+    },
+    "install": {
+        "language": "en_US",
+        "defaultOwner": "www-data",
+        "defaultGroup": "www-data",
+        "siteUrl": "http://localhost/ext-call-connector/site",
+        "adminUsername": "admin"
+    }
+}

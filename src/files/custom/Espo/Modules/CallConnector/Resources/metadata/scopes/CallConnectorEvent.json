@@ -1,0 +1,8 @@
+{
+    "entity": true,
+    "object": true,
+    "layouts": true,
+    "tab": false,
+    "acl": false,
+    "customizable": false
+}

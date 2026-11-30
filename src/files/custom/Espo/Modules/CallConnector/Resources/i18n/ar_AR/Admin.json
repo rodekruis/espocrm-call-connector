@@ -1,0 +1,14 @@
+{
+    "labels": {
+        "Call Connector": "Call Connector",
+        "Call Connector Settings": "Settings",
+        "Call center connection": "Call center connection",
+        "JSON template and fields": "JSON template and fields",
+        "Example answered call": "Example answered call",
+        "Field": "Field",
+        "Requirement and purpose": "Requirement and purpose"
+    },
+    "descriptions": {
+        "callConnector": "Configure incoming call notifications."
+    }
+}

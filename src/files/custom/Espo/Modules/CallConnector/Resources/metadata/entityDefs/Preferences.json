@@ -1,0 +1,8 @@
+{
+    "fields": {
+        "callConnectorPopupEnabled": {"type": "bool", "default": true},
+        "callConnectorPopupOnRinging": {"type": "bool", "default": false},
+        "callConnectorAutoOpen": {"type": "bool", "default": false},
+        "callConnectorSound": {"type": "bool", "default": false}
+    }
+}

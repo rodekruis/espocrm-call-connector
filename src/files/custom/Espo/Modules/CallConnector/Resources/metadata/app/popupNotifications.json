@@ -1,0 +1,9 @@
+{
+    "callConnector": {
+        "grouped": true,
+        "providerClassName": "Espo\\Modules\\CallConnector\\Tools\\Popup\\PopupProvider",
+        "useWebSocket": true,
+        "portalDisabled": true,
+        "view": "call-connector:views/popup-notification"
+    }
+}

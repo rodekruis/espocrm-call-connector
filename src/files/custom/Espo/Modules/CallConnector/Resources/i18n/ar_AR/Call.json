@@ -1,0 +1,15 @@
+{
+    "fields": {
+        "callConnectorExternalId": "External call ID",
+        "callConnectorCallerNumber": "Caller number",
+        "callConnectorCallerNormalized": "Normalized caller number",
+        "callConnectorWithheld": "Number withheld",
+        "callConnectorAnsweredAt": "Answered at",
+        "callConnectorMissed": "Missed",
+        "callConnectorAgentLoginId": "Agent login ID",
+        "callConnectorSimulated": "Simulated",
+        "callConnectorDiscarded": "Discarded",
+        "callConnectorRelatedCall": "Follow-up of"
+    },
+    "links": {"callConnectorRelatedCall": "Follow-up of", "callConnectorFollowUps": "Follow-ups"}
+}

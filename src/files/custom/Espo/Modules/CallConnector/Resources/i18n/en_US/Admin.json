@@ -1,0 +1,33 @@
+{
+    "labels": {
+        "Call Connector": "Call Connector",
+        "Call Connector Settings": "Settings",
+        "Call center connection": "Call center connection",
+        "JSON template and fields": "JSON template and fields",
+        "Example answered call": "Example answered call",
+        "Field": "Field",
+        "Requirement and purpose": "Requirement and purpose"
+    },
+    "messages": {
+        "callConnectorEndpointHelp": "Send an HTTP POST request to this installation's endpoint below. Use a URL reachable from the call center and HTTPS outside local testing. The configured Site URL determines this address; localhost is reachable only from this machine.",
+        "callConnectorAuthenticationHelp": "In Administration > App Secrets, set CallConnectorAccessKey to a random secret of at least 32 characters. Share it securely with the call center. Send that value in the X-Call-Connector-Key header, not an EspoCRM user password or API key. The placeholder below is not the secret. Enable the connector and configure allowed source IPs before testing.",
+        "callConnectorBodyKeyHelp": "If the phone system cannot send custom headers, include an accessKey string in the JSON body instead. Prefer the header. Never put the secret in a URL or logs. If both are supplied, the header takes precedence.",
+        "callConnectorTemplateHelp": "This template lists supported fields, not a payload to send unchanged. Replace placeholders and omit unused optional fields. Send JSON, at most 16 KB.",
+        "callConnectorExampleHelp": "Synthetic example only. Replace operator1 with an active user's agent mapping and use a new unique externalCallId for each test call. Keep the same ID across events for one call. Send with the authentication header shown above.",
+        "callConnectorField_event": "Required string: incoming, ringing, answered or ended. Send answered when the operator answers on the phone terminal; incoming alone does not display a popup.",
+        "callConnectorField_externalCallId": "Required unless espoCallId is supplied. String, at most 100 characters. A unique phone-system call identifier, unchanged across events for that call.",
+        "callConnectorField_espoCallId": "Optional when externalCallId is supplied; otherwise required. String, at most 100 characters. Existing CRM Call ID returned by an earlier request. Useful when different Cisco systems use different IDs.",
+        "callConnectorField_callerNumber": "Optional string, at most 50 characters. Prefer an international number such as +96171123456. Empty or anonymous means withheld and cannot match a Contact.",
+        "callConnectorField_agentLoginId": "Required for ringing and answered; optional otherwise. String, at most 100 characters. Matches the active User's agent login ID, or username when enabled.",
+        "callConnectorField_agentExtension": "Optional string, at most 30 characters. Fallback to the User's Call Connector agent extension when no login matches. Does not replace the required agentLoginId.",
+        "callConnectorField_source": "Optional string, at most 50 characters. System name, for example finesse or uccx.",
+        "callConnectorField_dialedNumber": "Optional string, at most 30 characters. Number the caller dialed, for example the hotline number.",
+        "callConnectorField_occurredAt": "Optional ISO 8601 timestamp string with timezone, at most 40 characters, for example 2026-11-25T10:00:00Z. Defaults to receipt time. Times more than one hour from receipt are replaced with receipt time and a warning.",
+        "callConnectorField_simulated": "Optional boolean, default false. Set true for test calls; their names receive a [SIM] prefix.",
+        "callConnectorField_data": "Optional JSON object, at most 20 custom string values. Keys and values are at most 255 characters each. Do not send secrets; accessKey is not allowed inside data.",
+        "callConnectorField_accessKey": "Required only when the X-Call-Connector-Key header is absent. Secret string supplied by the administrator. Omit from shared examples."
+    },
+    "descriptions": {
+        "callConnector": "Configure incoming call notifications."
+    }
+}

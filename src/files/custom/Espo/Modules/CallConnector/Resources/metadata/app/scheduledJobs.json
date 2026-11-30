@@ -1,0 +1,8 @@
+{
+    "CallConnectorSweepStaleCalls": {
+        "jobClassName": "Espo\\Modules\\CallConnector\\Jobs\\SweepStaleCalls"
+    },
+    "CallConnectorCleanupEvents": {
+        "jobClassName": "Espo\\Modules\\CallConnector\\Jobs\\CleanupEvents"
+    }
+}

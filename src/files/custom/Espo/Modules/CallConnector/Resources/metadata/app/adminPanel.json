@@ -1,0 +1,14 @@
+{
+    "callConnector": {
+        "label": "Call Connector",
+        "itemList": [
+            {
+                "url": "#Admin/callConnectorSettings",
+                "label": "Call Connector Settings",
+                "iconClass": "fas fa-phone",
+                "description": "callConnector",
+                "view": "call-connector:views/admin-settings"
+            }
+        ]
+    }
+}

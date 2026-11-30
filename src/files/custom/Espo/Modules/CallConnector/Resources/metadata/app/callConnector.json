@@ -1,0 +1,12 @@
+{
+    "targetEntityType": "Call",
+    "fieldMap": {
+        "externalId": "callConnectorExternalId",
+        "callerNumber": "callConnectorCallerNumber",
+        "callerNormalized": "callConnectorCallerNormalized",
+        "answeredAt": "callConnectorAnsweredAt",
+        "missed": "callConnectorMissed"
+    },
+    "statusMap": {"inProgress": "Planned", "completed": "Held", "missed": "Not Held"},
+    "openRequestFilter": {"status": ["Planned"]}
+}

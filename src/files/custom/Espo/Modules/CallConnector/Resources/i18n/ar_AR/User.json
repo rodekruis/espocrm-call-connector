@@ -1,0 +1,9 @@
+{
+    "labels": {
+        "Call Connector": "Call Connector"
+    },
+    "fields": {
+        "callConnectorAgentLoginId": "Call connector agent login ID",
+        "callConnectorAgentExtension": "Call connector agent extension"
+    }
+}
