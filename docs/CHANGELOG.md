@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.1.2 - in development
+## 0.1.3 - test release
 
 - Restricted new events to `answered` and `ended`; an unmatched end is rejected
   instead of creating a missed Call or correlating by caller number.
 - Removed the optional caller lookup endpoint; call processing and popups
   continue to match callers without it.
+- Expanded administrator installation and API documentation and updated the
+  proposed Cisco setup guide.
+
+## 0.1.2 - test release
+
 - Removed the Integrations listing while preserving stored settings on upgrade.
 - Added the installation-specific endpoint, authentication instructions,
   JSON template, field requirements and synthetic example to Settings.

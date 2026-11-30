@@ -1,6 +1,6 @@
 {
   "name": "espocrm-ext-call-connector",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Links contact-centre call events to EspoCRM Calls with operator popups.",
   "scripts": {
     "sa": "vendor/bin/phpstan",
