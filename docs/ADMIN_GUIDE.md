@@ -74,8 +74,12 @@ popups. Account creation also requires Account-create and Call-parent edit
 permissions.
 
 WebSocket is optional. When disabled, Espo's grouped notification polling
-applies; the default interval is 15 seconds. Check Espo's WebSocket service,
-topic configuration and browser connection if push delivery fails.
+applies; the default interval is 15 seconds. When enabled, restart the WebSocket
+service after installing or upgrading the extension so it loads the connector's
+notification topic, and refresh already-open operator sessions. See the
+[README](../README.md#restart-websocket) for deployment-specific instructions.
+Check the WebSocket service, topic configuration and browser connection if push
+delivery fails.
 
 ## Maintenance and removal
 
